@@ -224,7 +224,7 @@
       </section>
       <div id="catalog">${window.trajectoryIndex('results/')}</div>
       <section class="task-summary archive-scores" aria-labelledby="score-title">
-        <div class="score-intro"><h2 id="score-title">${esc(scoringRelease)} 轨迹复评</h2><p>以两版 Astra 均可复评的 ${pairCount} 个同题实例比较，Mind、Act、Mind2Act 权重为 1∶1∶2。因请求触顶结束计 0 分。${pendingTasks.length ? esc(pendingTasks.join('、'))+' 有实例待补证。' : ''}</p><small>${esc(date(window.TASK_INDEX.updated))} 上海时间更新</small></div>
+        <div class="score-intro"><h2 id="score-title">${esc(scoringRelease)} 历史轨迹复评</h2><p>此表仅展示历史复评。CP06、CP10 的新版仿真成绩见上方九宫格。以两版 Astra 均可复评的 ${pairCount} 个同题实例比较，Mind、Act、Mind2Act 权重为 1∶1∶2。因请求触顶结束计 0 分。${pendingTasks.length ? esc(pendingTasks.join('、'))+' 有实例待补证。' : ''}</p><small>${esc(date(window.TASK_INDEX.updated))} 上海时间更新</small></div>
         <div class="score-table-wrap">
           ${scoreTable(reviewed,false)}
           <details class="suite-scores"><summary>按任务类别查看均分</summary>
@@ -282,6 +282,11 @@
       const imageModel=options['62'].poster?'62':options['6'].poster?'6':null;
       const to=m=>libraryRunLink(options[m].run);
       const modelRow=m=>{
+        const fresh=harbor['pure'+m]?.[slug];
+        if(fresh!=null){
+          const params=new URLSearchParams({run:'validation-log/a'+m+'/nocal/'+slug,view:'agent',from:'home',level:house.level,suite:house.suite,q:house.query});
+          return '<a class="model-run recent-run" data-model="pure'+m+'" href="results/viewer/#'+params+'"><span>'+modelNames[m]+' · 纯 RGB · Harbor</span><strong>'+score(fresh)+'</strong><span class="replay-link">回放 ↗</span></a>';
+        }
         const v=options[m];
         if (!v) return '';
         if (v.pending_status) {
@@ -303,7 +308,7 @@
     const ticket = ++serial;
     let params = new URLSearchParams(location.hash.slice(1));
     const requested = params.get('run');
-    if(/^validation-log\/(a63\/|a62?\/cal\/|a62?\/rgbd\/)/.test(requested)||requested?.startsWith('validation-log/strict/rgb-wrist-')){
+    if(/^validation-log\/(a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(requested)||requested?.startsWith('validation-log/strict/rgb-wrist-')){
       location.replace('results/viewer/'+location.hash);
       return;
     }

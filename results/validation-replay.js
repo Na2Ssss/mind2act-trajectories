@@ -18,9 +18,9 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=depth-archive-20261220033202', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=depth-archive-20261220133740', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
-  const harbor=/^(a63\/|a62?\/cal\/|a62?\/rgbd\/)/.test(key);
+  const harbor=/^(a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
   const add=(other,label)=>{
     if(other!==key && Object.hasOwn(index,other)) related.push({key:other,label,score:index[other].score});
@@ -28,6 +28,9 @@ export async function loadValidationRun(key, taskList) {
   if (harbor) {
     const slug=key.split('/').pop();
     if (!key.includes('/alt19/')) {
+      add('a6/nocal/'+slug,'6 · 纯 RGB');
+      add('a62/nocal/'+slug,'6.2 · 纯 RGB');
+      if(!key.startsWith('a63/'))add('a63/nocal/'+slug,'6.3 · 纯 RGB');
       add('a6/cal/'+slug,'6 · RGB 加标定');
       add('a62/cal/'+slug,'6.2 · RGB 加标定');
     }
