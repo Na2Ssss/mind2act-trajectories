@@ -22,6 +22,13 @@ const depth6Groups = [
  [depth6+'-lost', '满分回落', row => !firstMiss(row) && row.score < 100],
  [depth6+'-remaining', '两轮均未满分', row => firstMiss(row) && row.score < 100]
 ];
+const validationGroups = [
+ ['validation', '全部', () => true],
+ ['validation-original', '原版保留', r => !r.key],
+ ['validation-harbor', '新版 Harbor', r => Boolean(r.key)],
+ ['validation-gains', '新增满分', r => r.previous_score < 100 && r.score === 100],
+ ['validation-remaining', '仍未满分', r => r.score < 100]
+];
 function showDepthGroups(rows, selected, groups) {
  const links=$('depth-groups');
  links.hidden=!rows;
@@ -184,7 +191,8 @@ function draw(id,d){
  }else if(id==='legacy'){
   Object.assign(config,{title:'6 Astra 与 6.2 Astra · 历史 RGB 回放',note:'每个模型各 90 条轨迹。表中显示 v1.0.9 协议分，详情保留原始成绩、各版复评分和逐步回放。CP06、CP10 的 12 条记录待核实；请求预算触顶的已确认记录按协议计 0。',rows:paired(d.rows,'model'),cols:['6 Astra','6.2 Astra'],metrics:[['原始轨迹',s.original_results],['v1.0.9 有报告分',s.v109_verified],['待核实',s.original_results-s.v109_verified]],values:r=>['gpt-6-astra','gpt-6.2-astra'].map(k=>fmt(r.variants[k].score_v109))});
  }else if(id==='validation'){
-  Object.assign(config,{title:'6.2 Astra · RGB-D 验证集',note:'原满分 54 题保留，其余 36 题中已有 '+s.harbor+' 题用新版 Harbor 同实例成绩替换，新增 '+s.harbor_full+' 题满分。未出新分的题目沿用原分。两组都提供深度和内外参，均无重置。原版最多 150 次请求，触顶计 0。Harbor 每题 30 分钟，不限请求次数。',cols:['得分','协议','模型请求'],values:r=>[fmt(r.score),r.key?'Harbor':'原版',nc(r.requests)],metrics:[['加权总分',fmt(s.weighted_score)],['满分',s.full_scores+' / 90'],...Object.entries(s.by_difficulty).filter(([k])=>k!=='all').map(([k,v])=>[levels[k],fmt(v.weighted_score)])]});
+  const note=`首轮满分的 ${s.legacy} 题保留原成绩。其余 ${s.harbor} 题已用新版 Harbor 在同一实例上完成重测，新增 ${s.harbor_full} 题满分。分数下降也按新成绩计入。两组均无重置。原版最多 150 次请求，触顶计 0。Harbor 每题限时 30 分钟，不限请求次数。`;
+  Object.assign(config,{title:'6.2 Astra · RGB-D + 内外参',note,cols:['得分','协议','模型请求'],values:r=>[fmt(r.score),r.key?'Harbor':'原版',nc(r.requests)],metrics:[['加权总分',s.weighted_score.toFixed(2)],['满分',s.full_scores+' / 90'],...Object.entries(s.by_difficulty).filter(([k])=>k!=='all').map(([k,v])=>[levels[k],v.weighted_score.toFixed(2)])]});
  }else if(id==='compare'){
   Object.assign(config,{title:'6.2 Astra · 历史 RGB 与验证集 RGB-D',note:'两轮同时改变了相机输入和场景布局。84 项双方都有分，实际实例全部不同；分差包含场景变化的影响。同布局实验可在目录的「同布局对照」查看。',cols:['历史 RGB','验证集 RGB-D','差值'],values:r=>[fmt(r.rgb_score),fmt(r.rgbd_score),fmt(r.delta)],metrics:[['双方有分',s.overall.count+' / 90'],['加权分 · RGB',fmt(s.weighted.rgb)],['加权分 · RGB-D',fmt(s.weighted.rgbd)],['Mind2Act 差值',fmt(s.groups.Mind2Act.delta)]]});
  }else if(id==='pilots'){
@@ -320,7 +328,7 @@ function filter(){
 async function select(){
  const n=++generation;
  const route=location.hash.slice(1);
- const groups=route.startsWith(depth6)?depth6Groups:depthGroups;
+ const groups=route.startsWith('validation')?validationGroups:route.startsWith(depth6)?depth6Groups:depthGroups;
  const cohort=groups.find(([id])=>id===route);
  const hash=cohort?groups[0][0]:route, compare=hash===alternate||hash===nocal||hash===depth;
  const anchor=hash==='catalog'||hash==='others';
@@ -351,7 +359,7 @@ async function select(){
  }
  $('score-filter').hidden=!(compare||isCalibrated(id)||id===depth6||id==='astra63'||byMode(id)||id==='validation'||id==='qwen38'); $('cal-link').hidden=id===depth||(study!=='astra63'&&study!=='legacy'); $('pilot-link').hidden=study!=='strict';
  for(const x of ['q','group','level','outcome'])$(x).value='';
- $('download').textContent=byMode(id)||id===depth||id===depth6?'下载该批次全部数据':'下载实验数据';
+ $('download').textContent=byMode(id)||id===depth||id===depth6||id==='validation'?'下载该批次全部数据':'下载实验数据';
  $('title').textContent=display.title;$('note').textContent=display.note;$('metrics').replaceChildren(...display.metrics.map(([a,b])=>metric(a,b)));$('download').href='./data/'+file+'.json'+(id==='validation'?'?v=depth-archive-20261220033202':'');
  if(id==='validation'||id==='astra63'||id===nocal||((id===depth||id===depth6||isCalibrated(id))&&data.summary.total===90))showHarborScores(data.summary);else showPairedScores(id==='paired'&&data.summary.by_mode?data.summary:null);
  $('body').closest('table').classList.toggle('harbor-records',study==='astra63'&&id!==depth);
@@ -360,7 +368,7 @@ async function select(){
  const table=$('body').closest('table');
  table.classList.toggle('single-archive',isCalibrated(id)||id===depth6||id===depth||id==='qwen38'||byMode(id)||id==='validation'||id==='neon');
  filter();
- if(hash)scrollToSection(anchor?hash:cohort&&route!==depth?'depth-groups':'experiment');
+ if(hash)scrollToSection(anchor?hash:cohort&&route!==hash?'depth-groups':'experiment');
  }catch(e){if(n===generation){display=null;showPairedScores(null);$('title').textContent='实验数据暂时无法读取';$('note').textContent=String(e);$('body').replaceChildren();$('metrics').replaceChildren();$('head').replaceChildren();$('count').textContent=''}}
 }
 for(const id of ['q','group','level','outcome'])$(id).addEventListener('input',filter);

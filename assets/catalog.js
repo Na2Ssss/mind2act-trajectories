@@ -26,11 +26,12 @@ window.trajectoryIndex = (base, current = '') => {
     const r = scores[id], pending = r.weighted == null;
     const top = pending ? r.total + '/90' : r.weighted.toFixed(2);
     const bottom = pending ? '已出分 · '+r.full+' 满分' : '满分 '+r.full+'/'+r.total;
-    const label = name+' '+camera+' '+top+(pending?' 已出分，'+r.full+' 满分':' 分，'+bottom);
+    const mixed = id==='validation' && r.harbor>0 && r.harbor<r.total;
+    const label = name+' '+camera+' '+top+(pending?' 已出分，'+r.full+' 满分':' 分，'+bottom)+(mixed?'，原版与 Harbor 混合计分':'');
     const tone = pending ? ' catalog-active' : r.weighted >= 68 ? ' catalog-deep' : '';
     const tint = pending ? '' : ` style="--cell:${scoreTint(r.weighted)}"`;
     return `<td><a class="catalog-hit${tone}"${tint} href="${base}#${id}" aria-label="${label}"${selected(id)}>
-      <b>${pending?'<i></i>':''}${top}</b><small>${bottom}</small><span aria-hidden="true">↗</span></a></td>`;
+      <b>${pending?'<i></i>':''}${top}</b><small>${bottom}${mixed?' *':''}</small><span aria-hidden="true">↗</span></a></td>`;
   }
   const rows=models.map(([name,...ids])=>
     `<tr><th scope="row">${name}</th>${ids.map((id,i)=>cell(id,name,cameras[i])).join('')}</tr>`
@@ -61,11 +62,11 @@ window.trajectoryIndex = (base, current = '') => {
     <figcaption id="catalog-note" class="catalog-help">
       <span>总分按 Mind、Act、Mind2Act 的 1∶1∶2 加权。小字为满分题数 / 已出分题数。</span>
       <span>6 和 6.2 的纯 RGB 组各有 90 条回放，其中 84 题已复评。各组的验证实例和预算可能不同。</span>
-      <span>6.2 Astra 的 RGB-D 组保留首轮 54 题满分，其余 36 题中已有 ${scores.validation.harbor} 题按新版 Harbor 更新。</span>
+      ${scores.validation.harbor>0 && scores.validation.harbor<scores.validation.total ? `<span>* 6.2 Astra · RGB-D 合并两种协议的成绩。保留首轮满分的 ${scores.validation.total-scores.validation.harbor} 题，其余 ${scores.validation.harbor} 题按新版 Harbor 结果计分。</span>` : ''}
     </figcaption>
     ${updating.length ? `<div class="catalog-update">进行中 · 已出分 / 90　｜　最近出分（北京）　${updating.map(([id,label])=>label+' '+scores[id].stamp).join('　·　')}</div>`:''}
     </figure>
-    <div class="catalog-actions"><span>点击分数查看逐题回放</span><a href="${base}data/astra-matrix.png?v=d62-${scores.validation.harbor}" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
+    <div class="catalog-actions"><span>点击分数查看逐题回放</span><a href="${base}data/astra-matrix.png?v=rgbd-final-${scores.validation.harbor}" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
     <div class="catalog-extras">${links.map(([text,path])=>`<a href="${base+path}"${selected(path.slice(1))}>${text}</a>`).join('')}</div>
   </div>
   <div class="catalog-group catalog-others" id="others">

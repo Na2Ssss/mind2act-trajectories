@@ -49,13 +49,16 @@
   const modelNames = {'62':'6.2 Astra','6':'6 Astra','qwen38':'Qwen3.8-27B'};
   const harbor=window.ASTRA_HARBOR;
   function harborReplay(slug,condition,legend) {
-    const result=harbor[condition]?.[slug];
+    const original=condition==='rgbd62' && harbor.rgbd62?.[slug]==null;
+    const result=original ? harbor.originalRgbd62?.[slug] : harbor[condition]?.[slug];
     if(result==null)return '';
     const model=(condition==='cal6'||condition==='rgbd6')?'6 Astra':(condition==='cal62'||condition==='rgbd62')?'6.2 Astra':'6.3 Astra';
     const prefix=condition==='rgbd62'?'a62/rgbd/':condition==='rgbd6'?'a6/rgbd/':condition==='cal6'?'a6/cal/':condition==='cal62'?'a62/cal/':'a63/'+(condition==='calibrated'?'':condition+'/');
-    const key=prefix+slug;
+    const key=original?'validation/'+slug:prefix+slug;
+    const viewer=original?'https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/':'results/viewer/';
+    if(condition==='rgbd62')legend+=original?' · 原版':' · Harbor';
     const params=new URLSearchParams({run:'validation-log/'+key,view:'agent',from:'home',level:house.level,suite:house.suite,q:house.query});
-    return `<a class="model-run recent-run" data-model="${condition}" href="results/viewer/#${params}" aria-label="${slug} ${model} ${legend} 回放"><span>${model} · ${legend}</span><strong>${score(result)}</strong><span class="replay-link">回放 ↗</span></a>`;
+    return `<a class="model-run recent-run" data-model="${condition}" href="${viewer}#${params}" aria-label="${slug} ${model} ${legend} 回放"><span>${model} · ${legend}</span><strong>${score(result)}</strong><span class="replay-link">回放 ↗</span></a>`;
   }
   const pairedModels = ['62','6'];
   const allModels = ['62','6','qwen38'];
