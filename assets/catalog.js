@@ -1,5 +1,10 @@
+window.isOriginal = new URLSearchParams(location.search).get('scores') === 'original';
+if (window.isOriginal) window.M2A_CATALOG = window.M2A_BASELINE;
 // Both the archive and results page link to the same per-condition datasets.
 window.trajectoryIndex = (base, current = '') => {
+  const original = window.isOriginal;
+  const mode = original ? '?scores=original' : '';
+  const switchTo = (asOriginal, text) => `<a href="${location.pathname}${asOriginal?'?scores=original':''}#catalog"${original===asOriginal?' aria-current="true"':''}>${text}</a>`;
   const scores = window.M2A_CATALOG;
   const otherArchive = 'https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/results/';
   const cameras = ['纯 RGB','RGB + 内外参','RGB-D + 内外参'];
@@ -27,11 +32,13 @@ window.trajectoryIndex = (base, current = '') => {
     const top = pending ? r.total + '/90' : r.weighted.toFixed(2);
     const bottom = pending ? '已出分 · '+r.full+' 满分' : '满分 '+r.full+'/'+r.total;
     const mixed = id==='validation' && r.harbor>0 && r.harbor<r.total;
-    const label = name+' '+camera+' '+top+(pending?' 已出分，'+r.full+' 满分':' 分，'+bottom)+(mixed?'，原版与 Harbor 混合计分':'');
+    const diff = pending || original ? 0 : +(r.weighted - window.M2A_BASELINE[id].weighted).toFixed(2);
+    const change = diff ? (diff>0?'+':'') + diff.toFixed(2) : '';
+    const label = name+' '+camera+' '+top+(pending?' 已出分，'+r.full+' 满分':' 分，'+bottom)+(change?'，较原成绩 '+change:'')+(mixed?'，原版与 Harbor 混合计分':'');
     const tone = pending ? ' catalog-active' : r.weighted >= 68 ? ' catalog-deep' : '';
     const tint = pending ? '' : ` style="--cell:${scoreTint(r.weighted)}"`;
-    return `<td><a class="catalog-hit${tone}"${tint} href="${base}#${id}" aria-label="${label}"${selected(id)}>
-      <b>${pending?'<i></i>':''}${top}</b><small>${bottom}${mixed?' *':''}</small><span aria-hidden="true">↗</span></a></td>`;
+    return `<td><a class="catalog-hit${tone}"${tint} href="${base}${mode}#${id}" aria-label="${label}"${selected(id)}>
+      <b>${pending?'<i></i>':''}${top}</b><small>${bottom}${mixed?' *':''}</small>${change?`<em>${change}</em>`:''}<span aria-hidden="true">↗</span></a></td>`;
   }
   const rows=models.map(([name,...ids])=>
     `<tr><th scope="row">${name}</th>${ids.map((id,i)=>cell(id,name,cameras[i])).join('')}</tr>`
@@ -52,7 +59,8 @@ window.trajectoryIndex = (base, current = '') => {
   const updating = batches.filter(([id])=>scores[id].total<90);
   return `<div class="catalog-group">
     <figure class="catalog-figure">
-    <div class="catalog-head"><h2>GPT 系列</h2>
+    <div class="catalog-head"><div class="catalog-title"><h2>GPT 系列</h2>
+      <div class="view-choice" role="group" aria-label="切换计分版本">${switchTo(false,'复测后')}${switchTo(true,'原成绩')}</div></div>
       <span class="catalog-key">加权总分 <span>0</span><i style="background:linear-gradient(90deg,${palette.join(',')})"></i>100</span>
     </div>
     <table class="catalog-matrix" aria-label="三代 Astra 在三种相机输入下的加权总分与满分题数" aria-describedby="catalog-note">
@@ -60,13 +68,14 @@ window.trajectoryIndex = (base, current = '') => {
       <tbody>${rows}</tbody>
     </table>
     <figcaption id="catalog-note" class="catalog-help">
-      <span>总分按 Mind、Act、Mind2Act 的 1∶1∶2 加权。小字为满分题数 / 已出分题数。</span>
-      <span>6 和 6.2 的纯 RGB 组各保留 84 题历史复评成绩。CP06、CP10 按新版 Harbor 验证实例计分，各组实例和预算可能不同。</span>
+      ${original?'':`<span class="retest-note">24 条同实例复测已计入，新增 4 条满分。复测放宽了原有的 150 次请求或 30 分钟上限，升降分均保留。其余 786 条沿用原分。</span>`}
+      <span>总分按 Mind、Act、Mind2Act 的 1∶1∶2 加权。小字为满分题数 / 已出分题数。${original?'':'带正负号的数字为与原总分的差值。'}</span>
+      <span>6 和 6.2 的纯 RGB 组各有 84 题来自历史批次。CP06、CP10 按新版 Harbor 验证实例计分，各组实例和预算可能不同。</span>
       ${scores.validation.harbor>0 && scores.validation.harbor<scores.validation.total ? `<span>* 6.2 Astra · RGB-D 合并两种协议的成绩。保留首轮满分的 ${scores.validation.total-scores.validation.harbor} 题，其余 ${scores.validation.harbor} 题按新版 Harbor 结果计分。</span>` : ''}
     </figcaption>
     ${updating.length ? `<div class="catalog-update">进行中 · 已出分 / 90　｜　最近出分（北京）　${updating.map(([id,label])=>label+' '+scores[id].stamp).join('　·　')}</div>`:''}
     </figure>
-    <div class="catalog-actions"><span>点击分数查看逐题回放</span><a href="${base}data/astra-matrix.png?v=pure-rgb-${scores['6-rgb'].total}-${scores['62-rgb'].total}" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
+    <div class="catalog-actions"><a class="compare-ret" href="${base}#retests">24 条复测前后对照 ↗</a><a href="${base}data/astra-matrix${original?'-original':''}.png?v=retest-20261221-1" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
     <div class="catalog-extras">${links.map(([text,path])=>`<a href="${base+path}"${selected(path.slice(1))}>${text}</a>`).join('')}</div>
   </div>
   <div class="catalog-group catalog-others" id="others">

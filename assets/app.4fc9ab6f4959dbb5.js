@@ -50,11 +50,13 @@
   const harbor=window.ASTRA_HARBOR;
   function harborReplay(slug,condition,legend) {
     const original=condition==='rgbd62' && harbor.rgbd62?.[slug]==null;
-    const result=original ? harbor.originalRgbd62?.[slug] : harbor[condition]?.[slug];
+    let result=original ? harbor.originalRgbd62?.[slug] : harbor[condition]?.[slug];
     if(result==null)return '';
     const model=(condition==='cal6'||condition==='rgbd6')?'6 Astra':(condition==='cal62'||condition==='rgbd62')?'6.2 Astra':'6.3 Astra';
     const prefix=condition==='rgbd62'?'a62/rgbd/':condition==='rgbd6'?'a6/rgbd/':condition==='cal6'?'a6/cal/':condition==='cal62'?'a62/cal/':'a63/'+(condition==='calibrated'?'':condition+'/');
-    const key=original?'validation/'+slug:prefix+slug;
+    let key=original?'validation/'+slug:prefix+slug;
+    const update=!window.isOriginal && window.M2A_UPDATES[key];
+    if(update){[key,result]=update;legend+=' · 复测';}
     const viewer=original?'https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/':'results/viewer/';
     if(condition==='rgbd62')legend+=original?' · 原版':' · Harbor';
     const params=new URLSearchParams({run:'validation-log/'+key,view:'agent',from:'home',level:house.level,suite:house.suite,q:house.query});
@@ -282,10 +284,11 @@
       const imageModel=options['62'].poster?'62':options['6'].poster?'6':null;
       const to=m=>libraryRunLink(options[m].run);
       const modelRow=m=>{
-        const fresh=harbor['pure'+m]?.[slug];
+        const newRun=!window.isOriginal && window.M2A_UPDATES['a'+m+'/nocal/'+slug];
+        const fresh=newRun?newRun[1]:harbor['pure'+m]?.[slug];
         if(fresh!=null){
-          const params=new URLSearchParams({run:'validation-log/a'+m+'/nocal/'+slug,view:'agent',from:'home',level:house.level,suite:house.suite,q:house.query});
-          return '<a class="model-run recent-run" data-model="pure'+m+'" href="results/viewer/#'+params+'"><span>'+modelNames[m]+' · 纯 RGB · Harbor</span><strong>'+score(fresh)+'</strong><span class="replay-link">回放 ↗</span></a>';
+          const params=new URLSearchParams({run:'validation-log/'+(newRun?newRun[0]:'a'+m+'/nocal/'+slug),view:'agent',from:'home',level:house.level,suite:house.suite,q:house.query});
+          return '<a class="model-run recent-run" data-model="pure'+m+'" href="results/viewer/#'+params+'"><span>'+modelNames[m]+' · 纯 RGB · '+(newRun?'复测':'Harbor')+'</span><strong>'+score(fresh)+'</strong><span class="replay-link">回放 ↗</span></a>';
         }
         const v=options[m];
         if (!v) return '';

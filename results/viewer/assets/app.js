@@ -334,7 +334,7 @@
     try {
       let trial;
       if (validationKey) {
-        const {loadValidationRun} = await import('../../validation-replay.js?release=depth-archive-20261220152935');
+        const {loadValidationRun} = await import('../../validation-replay.js?release=retest-20261221-1');
         trial = await loadValidationRun(validationKey,taskList);
       } else if (id.startsWith('task-') || archivedRetry) {
         const revision = record?.entry.revision;
@@ -389,7 +389,7 @@
     main.innerHTML=`
       <div class="run-links">
         <a class="back-link" href="${esc(back)}">← ${fitSource?'拟合与满分率':fromStudy?'验证集实验结果':'任务档案'}</a>
-        <span class="paired-runs">${(run.related || []).filter(Boolean).map(pair=>`<a class="other-run" href="#${new URLSearchParams({run:'validation-log/'+pair.key,view:'agent',...(fitSource?{from:'fit'}:{})})}">${esc(pair.label)} · ${score(pair.score)} 分 →</a>`).join('')}</span>
+        <span class="paired-runs">${run.baselineRun?`<a class="other-run" href="../../#run=${encodeURIComponent(run.baselineRun)}&view=agent&from=${esc(run.archiveTab)}">复测前 · ${score(run.baselineScore)} 分 →</a>`:''}${(run.related || []).filter(Boolean).map(pair=>`<a class="other-run" href="#${new URLSearchParams({run:'validation-log/'+pair.key,view:'agent',...(fitSource?{from:'fit'}:{})})}">${esc(pair.label)} · ${score(pair.score)} 分 →</a>`).join('')}</span>
       </div>
       <section class="run-heading" data-suite="${esc(run.suite)}">
         <div><p class="eyebrow"><i></i>${esc(run.suite)} <span>/</span> ${esc(run.task)} <span>/</span> ${esc(run.difficulty||'Easy')}</p>

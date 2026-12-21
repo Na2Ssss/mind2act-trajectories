@@ -18,13 +18,20 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=depth-archive-20261220152935', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=retest-20261221-1', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
   const harbor=/^(a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
+  const entry=index[key];
   const add=(other,label)=>{
-    if(other!==key && Object.hasOwn(index,other)) related.push({key:other,label,score:index[other].score});
+    if((entry.baselineKey || entry.baselineRun) && other!==entry.baselineKey){
+      const retest=other.replace(/\/([^/]+)$/, '/retest/$1');
+      if(Object.hasOwn(index,retest))other=retest;
+    }
+    if(other!==key && Object.hasOwn(index,other) && !related.some(r=>r.key===other)) related.push({key:other,label,score:index[other].score});
   };
+  if(entry.baselineKey)add(entry.baselineKey,'复测前');
+  if(entry.retestKey)add(entry.retestKey,'放宽限制复测');
   if (harbor) {
     const slug=key.split('/').pop();
     if (!key.includes('/alt19/')) {
@@ -91,7 +98,7 @@ export async function loadValidationRun(key, taskList) {
       instruction:steps.find(s=>s.source==='user')?.message||'',started_at:detail.started_at,wall_s:detail.wall_s,
       physics_s:report.ticks==null?null:report.ticks/120,physics_budget_s:detail.physics_limit_ticks==null?null:detail.physics_limit_ticks/120,
       score:item.score,status:item.score>=100?'success':item.score>0?'partial':'unsolved',primary:true,termination:report.termination,
-      related,preview,
+      related,preview,baselineRun:item.baselineRun,baselineScore:item.baselineScore,
       endLabel:harbor ? ((report.timeout?'达到 30 分钟时限':({completed:item.score===100?'任务完成':'环境结束',policy_stop:'Agent 主动结束',task_failure:'任务失败',physics_budget:'物理时限结束'}[report.termination]||report.termination))+' · SDK '+report.sdk) : null,
       step_count:steps.length,tool_calls:steps.reduce((n,s)=>n+s.calls.length,0),image_count:steps.reduce((n,s)=>n+s.images.length,0),
       error_steps:steps.filter(s=>s.error).map(s=>s.id),components:report.score_components,steps,
