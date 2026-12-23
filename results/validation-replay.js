@@ -18,9 +18,9 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=retest-20261221-1', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=original-20261223-1', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
-  const harbor=/^(a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
+  const harbor=/^(kimi32\/|deepseek1214\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
   const entry=index[key];
   const add=(other,label)=>{
@@ -34,14 +34,18 @@ export async function loadValidationRun(key, taskList) {
   if(entry.retestKey)add(entry.retestKey,'放宽限制复测');
   if (harbor) {
     const slug=key.split('/').pop();
-    if (!key.includes('/alt19/')) {
+    if (/^(kimi32|deepseek1214)\//.test(key)) {
+      add('kimi32/'+slug,'Kimi · 原版');
+      add('deepseek1214/'+slug,'DeepSeek · 原版');
+      add('a63/'+slug,'6.3 · RGB 加标定');
+    } else if (!key.includes('/alt19/')) {
       add('a6/nocal/'+slug,'6 · 纯 RGB');
       add('a62/nocal/'+slug,'6.2 · 纯 RGB');
       if(!key.startsWith('a63/'))add('a63/nocal/'+slug,'6.3 · 纯 RGB');
       add('a6/cal/'+slug,'6 · RGB 加标定');
       add('a62/cal/'+slug,'6.2 · RGB 加标定');
     }
-    if (!key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
+    if (!/^(kimi32|deepseek1214)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
     if (key.startsWith('a6/') || key.startsWith('a63/rgbd/') || key.startsWith('a62/rgbd/')) add('a6/rgbd/'+slug,'6 · RGB-D');
     if (key.startsWith('a6/rgbd/') || key.startsWith('a62/rgbd/')) add('a63/rgbd/'+slug,'6.3 · RGB-D');
     add('a63/'+slug,'6.3 · RGB 加标定');
@@ -99,7 +103,7 @@ export async function loadValidationRun(key, taskList) {
       physics_s:report.ticks==null?null:report.ticks/120,physics_budget_s:detail.physics_limit_ticks==null?null:detail.physics_limit_ticks/120,
       score:item.score,status:item.score>=100?'success':item.score>0?'partial':'unsolved',primary:true,termination:report.termination,
       related,preview,baselineRun:item.baselineRun,baselineScore:item.baselineScore,
-      endLabel:harbor ? ((report.timeout?'达到 30 分钟时限':({completed:item.score===100?'任务完成':'环境结束',policy_stop:'Agent 主动结束',task_failure:'任务失败',physics_budget:'物理时限结束'}[report.termination]||report.termination))+' · SDK '+report.sdk) : null,
+      endLabel:harbor ? ((report.padded_idle_step?'达到 30 分钟时限 · 未发运动指令':report.timeout?'达到 30 分钟时限':({completed:item.score===100?'任务完成':'环境结束',policy_stop:'Agent 主动结束',task_failure:'任务失败',physics_budget:'物理时限结束'}[report.termination]||report.termination))+' · SDK '+report.sdk) : null,
       step_count:steps.length,tool_calls:steps.reduce((n,s)=>n+s.calls.length,0),image_count:steps.reduce((n,s)=>n+s.images.length,0),
       error_steps:steps.filter(s=>s.error).map(s=>s.id),components:report.score_components,steps,
       attempts,selectedAttempt:detail.selected,videos:selected.videos,clock:selected.clock,cleanup,
