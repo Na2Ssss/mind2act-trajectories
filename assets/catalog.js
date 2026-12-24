@@ -44,9 +44,11 @@ window.trajectoryIndex = (base, current = '') => {
     `<tr><th scope="row">${name}</th>${ids.map((id,i)=>cell(id,name,cameras[i])).join('')}</tr>`
   ).join('');
   const others=[
-    ['Kimi K3.2 Flash','15.33 分 · 53/90','#kimi32'],
-    ['DeepSeek · 官方 API','19.72 分 · 70/90','#deepseek-official'],
+    ['DeepSeek · Codex','官方 API · 70/90','#deepseek-official'],
+    ['DeepSeek · dsh','28/52 已出分 · 18 满分','#deepseek-dsh'],
+    ['DeepSeek · HexaShell','38/52 已出分 · 19 满分','#deepseek-hexashell'],
     ['DeepSeek · 首批','9.40 分 · 55/90','#deepseek1214'],
+    ['Kimi K3.2 Flash','15.33 分 · 53/90','#kimi32'],
     ['Qwen3.8-27B','90 条本地回放','#qwen38'],
     ['Gemini Neon','验证集回放','#neon'],
     ['DeepSeek','M2 Easy · API',otherArchive+'deepseek/m2-easy.html'],
@@ -78,7 +80,7 @@ window.trajectoryIndex = (base, current = '') => {
     </figcaption>
     ${updating.length ? `<div class="catalog-update">进行中 · 已出分 / 90　｜　最近出分（北京）　${updating.map(([id,label])=>label+' '+scores[id].stamp).join('　·　')}</div>`:''}
     </figure>
-    <div class="catalog-actions"><a class="compare-ret" href="${base}#retests">24 条复测前后对照 ↗</a><a href="${base}data/astra-matrix${original?'-original':''}.png?v=ds-official-20261225-1" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
+    <div class="catalog-actions"><a class="compare-ret" href="${base}#retests">24 条复测前后对照 ↗</a><a href="${base}data/astra-matrix${original?'-original':''}.png?v=harness-20261225-2" download="Mind2Act-Astra.png">下载九宫格图 ↓</a></div>
     <div class="catalog-extras">${links.map(([text,path])=>`<a href="${base+path}"${selected(path.slice(1))}>${text}</a>`).join('')}</div>
   </div>
   <div class="catalog-group catalog-others" id="others">

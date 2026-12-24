@@ -18,9 +18,9 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=ds-official-20261225-1', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=harness-20261225-2', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
-  const harbor=/^(kimi32\/|deepseek1214\/|deepseek-official\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
+  const harbor=/^(kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
   const entry=index[key];
   const add=(other,label)=>{
@@ -34,11 +34,13 @@ export async function loadValidationRun(key, taskList) {
   if(entry.retestKey)add(entry.retestKey,'放宽限制复测');
   if (harbor) {
     const slug=key.split('/').pop();
-    if (/^(kimi32|deepseek1214|deepseek-official)\//.test(key)) {
+    if (/^(kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key)) {
+      add('deepseek-dsh/'+slug,'DeepSeek · dsh');
+      add('deepseek-hexashell/'+slug,'DeepSeek · HexaShell');
       add('kimi32/'+slug,'Kimi · 原版');
       const official='deepseek-official/'+slug;
       const first='deepseek1214/'+slug;
-      if(!index[official]?.retained || key!==first) add(official,'DeepSeek · 官方 API');
+      if(!index[official]?.retained || key!==first) add(official,'DeepSeek · Codex');
       if(!index[official]?.retained) add(first,'DeepSeek · 首批');
       add('a63/'+slug,'6.3 · RGB 加标定');
     } else if (!key.includes('/alt19/')) {
@@ -48,7 +50,7 @@ export async function loadValidationRun(key, taskList) {
       add('a6/cal/'+slug,'6 · RGB 加标定');
       add('a62/cal/'+slug,'6.2 · RGB 加标定');
     }
-    if (!/^(kimi32|deepseek1214|deepseek-official)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
+    if (!/^(kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
     if (key.startsWith('a6/') || key.startsWith('a63/rgbd/') || key.startsWith('a62/rgbd/')) add('a6/rgbd/'+slug,'6 · RGB-D');
     if (key.startsWith('a6/rgbd/') || key.startsWith('a62/rgbd/')) add('a63/rgbd/'+slug,'6.3 · RGB-D');
     add('a63/'+slug,'6.3 · RGB 加标定');
@@ -91,8 +93,8 @@ export async function loadValidationRun(key, taskList) {
       const step = logs.get(id);
       if (!step || names.length!==step.calls.length) throw new Error('逐步记录不匹配');
       const kinds = new Set(step.kinds);
-      if (images.length) kinds.add('observe');
-      return {...step,source,t:ms/1000,images:images.map(i=>frames[i]),kinds:[...kinds],error:kinds.has('error')};
+      if (images.length && !item.reference) kinds.add('observe');
+      return {...step,source,t:ms/1000,images:item.reference?[]:images.map(i=>frames[i]),references:item.reference?images.map(i=>frames[i]):[],kinds:[...kinds],error:kinds.has('error')};
     });
     const attempts = Object.entries(detail.attempts).map(([n,clip])=>({
       number:Number(n),clock:{hz:120,ticks:clip.ticks,videoHz:clip.video_hz,batches:clip.batches,presses:clip.presses},
@@ -105,7 +107,7 @@ export async function loadValidationRun(key, taskList) {
       instruction:steps.find(s=>s.source==='user')?.message||'',started_at:detail.started_at,wall_s:detail.wall_s,
       physics_s:report.ticks==null?null:report.ticks/120,physics_budget_s:detail.physics_limit_ticks==null?null:detail.physics_limit_ticks/120,
       score:item.score,status:item.score>=100?'success':item.score>0?'partial':'unsolved',primary:true,termination:report.termination,
-      related,preview,baselineRun:item.baselineRun,baselineScore:item.baselineScore,
+      related,preview,reference:item.reference,readImage:item.read_image,baselineRun:item.baselineRun,baselineScore:item.baselineScore,
       endLabel:harbor ? ((report.padded_idle_step?'达到 30 分钟时限 · 未发运动指令':report.timeout?'达到 30 分钟时限':({completed:item.score===100?'任务完成':'环境结束',policy_stop:'Agent 主动结束',task_failure:'任务失败',physics_budget:'物理时限结束'}[report.termination]||report.termination))+' · SDK '+report.sdk) : null,
       step_count:steps.length,tool_calls:steps.reduce((n,s)=>n+s.calls.length,0),image_count:steps.reduce((n,s)=>n+s.images.length,0),
       error_steps:steps.filter(s=>s.error).map(s=>s.id),components:report.score_components,steps,

@@ -165,3 +165,9 @@
 #ds-pending ul{list-style:none;padding:0;margin:8px 0;line-height:1.75}
 #ds-pending li{overflow-wrap:anywhere}
 #ds-pending b{display:inline-block;min-width:74px}
+
+#catalog .catalog-models a[href$="#deepseek-hexashell"] b{padding-right:8px}
+#paired-scores .matched-study{margin:18px 0 8px;font-size:15px;color:#263d4b}
+#paired-scores tr.current-harness{background:#edf7f3}
+#paired-scores a{color:#116759}
+#paired-scores .matched-note{font-size:13px;color:#516775;margin:8px 0;line-height:1.65}

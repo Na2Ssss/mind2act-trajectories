@@ -291,7 +291,7 @@
     const ticket = ++serial;
     let params = new URLSearchParams(location.hash.slice(1));
     const requested = params.get('run');
-    if (!/^validation-log\/(kimi32\/|deepseek1214\/|deepseek-official\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(requested) && !requested?.startsWith('validation-log/strict/rgb-wrist-')) {
+    if (!/^validation-log\/(kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(requested) && !requested?.startsWith('validation-log/strict/rgb-wrist-')) {
       if (!requested) location.replace('../#astra63');
       else if (requested.startsWith('validation-log/')) location.replace('https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/' + location.hash);
       else location.replace('../../' + location.hash);
@@ -334,7 +334,7 @@
     try {
       let trial;
       if (validationKey) {
-        const {loadValidationRun} = await import('../../validation-replay.js?release=ds-official-20261225-1');
+        const {loadValidationRun} = await import('../../validation-replay.js?release=harness-20261225-2');
         trial = await loadValidationRun(validationKey,taskList);
       } else if (id.startsWith('task-') || archivedRetry) {
         const revision = record?.entry.revision;
@@ -400,14 +400,14 @@
       ${reviewText ? `<p class="review-provenance">${reviewText}</p>` : ''}
       ${warning}
       ${run.preview ? '<div class="notice">原图暂时无法加载，当前显示站内缩略图。执行记录和评分完整。</div>' : ''}
-      <div class="run-statline"><span><b>${run.step_count}</b>执行步骤</span>${run.requests!=null?`<span><b>${fmt(run.requests)}</b>模型请求</span>`:''}<span><b>${run.tool_calls}</b>工具调用</span><span><b>${run.image_count}</b>观察图像</span><span><b>${run.physics_s==null?'—':run.physics_s.toFixed(2)} s</b>物理时间</span><span><b>${clock(run.wall_s)}</b>整轮墙钟</span></div>
+      <div class="run-statline"><span><b>${run.step_count}</b>执行步骤</span>${run.requests!=null?`<span><b>${fmt(run.requests)}</b>模型请求</span>`:''}<span><b>${run.tool_calls}</b>工具调用</span><span><b>${run.reference?run.readImage:run.image_count}</b>${run.reference?'读图调用':'观察图像'}</span><span><b>${run.physics_s==null?'—':run.physics_s.toFixed(2)} s</b>物理时间</span><span><b>${clock(run.wall_s)}</b>整轮墙钟</span></div>
       ${runTokenUsage(entry,run.trial)}
       <details class="task-brief"><summary>任务说明</summary><p>${esc(run.instruction)}</p></details>
       <nav class="replay-switch" aria-label="回放视图">${tabs.map(([k,l])=>`<button type="button" data-view="${k}" aria-controls="pane-${k}">${l}</button>`).join('')}</nav>
       <section id="pane-sim" class="replay-pane" aria-label="仿真回放" hidden></section>
       <section id="pane-agent" class="replay-pane" aria-label="Agent 执行记录" hidden>${run.steps.length?timelineHTML():''}
-<div class="review-stage"><section class="log-panel" aria-label="逐步执行记录"><div class="log-toolbar">${[['all','全部'],['message','消息'],['action','动作'],['observe','图像'],['error','异常']].map(([k,l])=>`<button data-filter="${k}" class="${k==='all'?'active':''}" aria-pressed="${k==='all'}">${l}${k==='error'?` ${run.error_steps.length}`:''}</button>`).join('')}<button class="expand-code" id="expand-code">展开代码</button><input class="log-search" id="log-search" type="search" placeholder="搜索代码与工具输出…" aria-label="搜索执行步骤"></div><div class="log-scroll" id="log-scroll">${run.steps.length?run.steps.map(stepHTML).join(''):'<div class="log-empty">本次没有保存 Agent 执行轨迹。<br>启动或运行在产生完整记录之前结束。</div>'}<div class="log-empty" id="no-steps" hidden>没有匹配的执行步骤。</div></div></section><aside class="side-panel"><section class="media-panel"><div class="panel-title"><i class="dot"></i>Agent 当时看到的图像<small id="observation-number"></small></div><div class="observation"><img id="observation-image" alt="所选步骤的 Agent 观察" hidden><div class="no-image" id="no-observation">该步骤之前没有图像记录</div></div><div class="media-caption"><span id="observation-caption">原始观察 · 不含评分信息</span><span>点击放大 ↗</span></div><div id="observation-thumbs" class="observation-thumbs"></div></section></aside></div></section>
-      <section id="pane-result" class="replay-pane" aria-label="评分与下载" hidden><section class="results-block"><div><p class="eyebrow">VERIFIER / AFTER THE RUN</p><h2>Verifier 评分</h2>${reviewText ? `<p>${reviewText}</p>` : ''}<p>${esc(run.endLabel||reasons[run.termination]||run.termination||'未记录有效结束原因')}${run.physics_budget_s==null?'':` · 物理预算 ${run.physics_budget_s.toFixed(2)} 秒`}<br>分数与诊断在执行后展示，Agent 当时无法读取。</p>${review?.has_components ? `<details id="review-components"><summary>查看 ${esc(scoringRelease)} 复评分项</summary><pre></pre></details>` : ''}<details><summary>查看原执行记录的评分组件</summary><pre>${esc(JSON.stringify(run.components,null,2))}</pre></details><details><summary>查看运行状态与异常</summary><pre>${esc(JSON.stringify({trial:run.trial,exception:run.exception,exception_message:run.exception_message,termination:run.termination},null,2))}</pre></details><div class="results-links">${review?.report ? `<a href="${esc(review.report)}" download>${esc(scoringRelease)} 复评记录 ↓</a>` : ''}${run.downloads.trajectory?`<a href="${esc(run.downloads.trajectory)}" download>执行轨迹 ↓</a>`:''}${run.downloads.verifier?`<a href="${esc(run.downloads.verifier)}" download>原执行评分记录 ↓</a>`:''}${run.downloads.events?`<a href="${esc(run.downloads.events)}" download>仿真指令批次 ↓</a>`:''}${run.downloads.actions?`<a href="${esc(run.downloads.actions)}" download>机器人动作 ↓</a>`:''}${run.downloads.observations ? `<a href="${esc(run.downloads.observations)}" download>逐步观察数据 ↓</a>` : `<a href="${esc(run.downloads.trajectory?.startsWith('/') ? run.downloads.trajectory.replace(/trajectory\.json\.gz$/,'run.json') : 'downloads/'+encodeURIComponent(run.id)+'.run.json')}" download>原始回放数据 ↓</a>`}</div></div><div><p class="eyebrow">AGENT / FINAL MESSAGE</p><h2>Agent 的最终回复</h2><div class="finish-text">${esc(end?.message||'没有保存最终回复。')}</div><p style="margin-top:10px">任务完成情况以 Verifier 的记录为准。</p></div></section></section>`;
+<div class="review-stage"><section class="log-panel" aria-label="逐步执行记录"><div class="log-toolbar">${[['all','全部'],['message','消息'],['action','动作'],['observe',run.reference?'读图':'图像'],['error','异常']].map(([k,l])=>`<button data-filter="${k}" class="${k==='all'?'active':''}" aria-pressed="${k==='all'}">${l}${k==='error'?` ${run.error_steps.length}`:''}</button>`).join('')}<button class="expand-code" id="expand-code">展开代码</button><input class="log-search" id="log-search" type="search" placeholder="搜索代码与工具输出…" aria-label="搜索执行步骤"></div><div class="log-scroll" id="log-scroll">${run.steps.length?run.steps.map(stepHTML).join(''):'<div class="log-empty">本次没有保存 Agent 执行轨迹。<br>启动或运行在产生完整记录之前结束。</div>'}<div class="log-empty" id="no-steps" hidden>没有匹配的执行步骤。</div></div></section><aside class="side-panel"><section class="media-panel"><div class="panel-title"><i class="dot"></i>${run.reference?'仿真录像 · 头部相机参考帧':'Agent 当时看到的图像'}<small id="observation-number"></small></div><div class="observation"><img id="observation-image" alt="所选步骤的 Agent 观察" hidden><div class="no-image" id="no-observation">该步骤之前没有图像记录</div></div><div class="media-caption"><span id="observation-caption">原始观察 · 不含评分信息</span><span>点击放大 ↗</span></div><div id="observation-thumbs" class="observation-thumbs"></div></section></aside></div></section>
+      <section id="pane-result" class="replay-pane" aria-label="评分与下载" hidden><section class="results-block"><div><p class="eyebrow">VERIFIER / AFTER THE RUN</p><h2>Verifier 评分</h2>${reviewText ? `<p>${reviewText}</p>` : ''}<p>${esc(run.endLabel||reasons[run.termination]||run.termination||'未记录有效结束原因')}${run.physics_budget_s==null?'':` · 物理预算 ${run.physics_budget_s.toFixed(2)} 秒`}<br>分数与诊断在执行后展示，Agent 当时无法读取。</p>${review?.has_components ? `<details id="review-components"><summary>查看 ${esc(scoringRelease)} 复评分项</summary><pre></pre></details>` : ''}<details><summary>查看原执行记录的评分组件</summary><pre>${esc(JSON.stringify(run.components,null,2))}</pre></details><details><summary>查看运行状态与异常</summary><pre>${esc(JSON.stringify({trial:run.trial,exception:run.exception,exception_message:run.exception_message,termination:run.termination},null,2))}</pre></details><div class="results-links">${review?.report ? `<a href="${esc(review.report)}" download>${esc(scoringRelease)} 复评记录 ↓</a>` : ''}${run.downloads.trajectory?`<a href="${esc(run.downloads.trajectory)}" download>执行轨迹 ↓</a>`:''}${run.downloads.verifier?`<a href="${esc(run.downloads.verifier)}" download>原执行评分记录 ↓</a>`:''}${run.downloads.events?`<a href="${esc(run.downloads.events)}" download>仿真指令批次 ↓</a>`:''}${run.downloads.actions?`<a href="${esc(run.downloads.actions)}" download>机器人动作 ↓</a>`:''}${run.downloads.observations ? `<a href="${esc(run.downloads.observations)}" download>${run.reference?'仿真参考帧':'逐步观察数据'} ↓</a>` : `<a href="${esc(run.downloads.trajectory?.startsWith('/') ? run.downloads.trajectory.replace(/trajectory\.json\.gz$/,'run.json') : 'downloads/'+encodeURIComponent(run.id)+'.run.json')}" download>原始回放数据 ↓</a>`}</div></div><div><p class="eyebrow">AGENT / FINAL MESSAGE</p><h2>Agent 的最终回复</h2><div class="finish-text">${esc(end?.message||'没有保存最终回复。')}</div><p style="margin-top:10px">任务完成情况以 Verifier 的记录为准。</p></div></section></section>`;
 
     const details = document.getElementById('review-components');
     if (details) {
@@ -511,7 +511,7 @@
 
   function timelineHTML() {
     const {timed,starts,ends,total,origin}=timeline;
-    const lanes=[['message','消息'],['action','动作'],['observe','观察'],['tool','工具'],['error','异常']];
+    const lanes=[['message','消息'],['action','动作'],['observe',run.reference?'读图':'观察'],['tool','工具'],['error','异常']];
     const marks=(kind,label)=>run.steps.map((s,i)=>{
       if(!s.kinds.includes(kind))return '';
       const duration=ends[i]-starts[i];
@@ -547,6 +547,14 @@
     document.getElementById('step-prev').disabled=i===0;
     document.getElementById('step-next').disabled=i===run.steps.length-1;
     if(updateURL){const params=new URLSearchParams(location.hash.slice(1));params.set('step',String(s.id));history.replaceState(null,'','#'+params);}
+    if(run.reference){
+      let k=i;while(k>0&&!run.steps[k].references.length)k--;
+      const img=document.getElementById('observation-image'),ref=run.steps[k].references[0];
+      img.hidden=!ref;img.alt='头部相机仿真录像参考帧';if(ref)img.src=ref;
+      document.getElementById('no-observation').hidden=!!ref;
+      document.getElementById('observation-number').textContent=(s.reference_tick/120).toFixed(2)+' s';
+      document.getElementById('observation-caption').textContent='按已完成动作匹配 · dsh 读图原件未保存';
+    }else{
     let observationIndex=i;while(observationIndex>=0&&!run.steps[observationIndex].images.length)observationIndex--;
     const img=document.getElementById('observation-image');const none=document.getElementById('no-observation');const thumbs=document.getElementById('observation-thumbs');
     if(observationIndex<0){img.hidden=true;none.hidden=false;thumbs.innerHTML='';document.getElementById('observation-number').textContent='';document.getElementById('observation-caption').textContent='该步骤之前没有图像记录';}
@@ -556,6 +564,7 @@
       document.getElementById('observation-caption').textContent=`来自步骤 ${observed.id} · ${clock(observed.t)}${observationIndex<i?' · 最近一次观察':''}`;
       thumbs.innerHTML=observed.images.map((p,j)=>`<button aria-label="查看第 ${j+1} 张观察图"><img src="${esc(p)}" alt="观察图 ${j+1}"></button>`).join('');
       thumbs.querySelectorAll('button').forEach((b,j)=>b.addEventListener('click',()=>showImage(j)));showImage(0);
+    }
     }
     if(scroll){const el=document.getElementById(`step-${s.id}`);if(el.hidden){logFilter='all';logQuery='';document.getElementById('log-search').value='';main.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter==='all');b.setAttribute('aria-pressed',String(b.dataset.filter==='all'));});filterSteps();}const pane=document.getElementById('log-scroll');pane.scrollTo({top:pane.scrollTop+el.getBoundingClientRect().top-pane.getBoundingClientRect().top,behavior:'instant'});}
   }
