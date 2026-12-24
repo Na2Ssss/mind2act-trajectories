@@ -5,7 +5,8 @@ const fmt = x => typeof x === 'number' ? Number(x.toFixed(2)).toString() : '—'
 const nc = x => x ?? '—';
 const levels = {easy:'Easy',medium:'Medium',hard:'Hard'};
 const depth='astra63-rgbd', depth6='astra6-rgbd';
-const recorded = {kimi32:'Kimi K3.2 Flash',deepseek1214:'DeepSeek'};
+const dsOfficial = 'deepseek-official';
+const recorded = {kimi32:'Kimi K3.2 Flash',[dsOfficial]:'DeepSeek · 官方 API',deepseek1214:'DeepSeek · 首批'};
 const isRecorded = id => Object.hasOwn(recorded,id);
 const calibrated={'astra6-cal':'6 Astra','astra62-cal':'6.2 Astra'};
 const isCalibrated = id=>Object.hasOwn(calibrated,id);
@@ -65,7 +66,7 @@ const datasets = [
  ...Object.keys(resetModes).map(k=>[k,k,'paired'])
 ];
 const json = async file => {
- const response = await fetch('./data/'+file+'.json'+(isRecorded(file)||file.startsWith('latest/')||file==='retests'||file==='astra-pure-rgb'||file==='rgbd-validation-90'||file===depth||file===depth6||isCalibrated(file)?'?v=original-20261223-1':''));
+ const response = await fetch('./data/'+file+'.json'+(isRecorded(file)||file.startsWith('latest/')||file==='retests'||file==='astra-pure-rgb'||file==='rgbd-validation-90'||file===depth||file===depth6||isCalibrated(file)?'?v=ds-official-20261225-1':''));
  if (!response.ok) throw Error(response.status);
  return response.json();
 };
@@ -97,7 +98,7 @@ const neonUrl = value => { const u = new URL(value); return 'https://mind2act-pr
 const motionLink = (mode, cell) => link('下载实际动作序列','https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/motion/'+mode+'/'+cell.toLowerCase().replace('/','-')+'.jsonl.gz');
 const fields = (values) => Object.entries(values).filter(([,v])=>v!=null).map(([k,v])=>k+'　'+v).join('\n');
 function replayLink(key){
- return link('打开逐步回放',((/^(kimi32\/|deepseek1214\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key)||key.startsWith('strict/rgb-wrist-')) ? './viewer/#' : 'https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/#')+new URLSearchParams({run:'validation-log/'+key,view:'agent'}));
+ return link('打开逐步回放',((/^(kimi32\/|deepseek1214\/|deepseek-official\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key)||key.startsWith('strict/rgb-wrist-')) ? './viewer/#' : 'https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/#')+new URLSearchParams({run:'validation-log/'+key,view:'agent'}));
 }
 function block(title,content){const d=el('div');d.append(el('h3',title),el('pre',content));return d}
 function line(title,text){const d=el('div');d.append(el('h3',title),el('p',text));return d}
@@ -145,6 +146,13 @@ function draw(id,d){
    cols:['Astra · 相机','原分','复测分','请求数','用时'],
    values:r=>[modelMode(r),fmt(r.old_score),fmt(r.score),r.old_requests+' → '+r.requests,fmt(r.wall_s/60)+' 分钟']};
  if(isRecorded(id)){
+  if(id===dsOfficial){
+   return {...config,title:'DeepSeek Flash · 官方 API',
+    note:'Codex 使用原版提示词、RGB 和相机内外参，每题限时 30 分钟，超时保留终态分数。65 条复跑，5 条沿用首批官方 API 记录。下表只统计已出分任务，按 Mind、Act、Mind2Act 的 1∶1∶2 加权。按全部 90 题计算时，未出分任务暂记 0 分。',
+    metrics:[['已出分加权得分',s.weighted.toFixed(2)],['90 题暂计分',s.with_pending_zero.weighted.toFixed(2)],['已出分',s.total+' / '+s.planned],['满分任务',s.full+' / '+s.total],['超时',s.timeout]],
+    cols:['本组得分','首批同题','模型响应','Agent 用时','结束方式'],
+    values:r=>[fmt(r.score),r.retained?'同一记录':fmt(r.peer?.score),r.requests,Math.floor(r.wall_s/60)+' 分 '+String(Math.floor(r.wall_s%60)).padStart(2,'0')+' 秒',r.timeout?'超时':r.score===100?'完成':'已结束']};
+  }
   const ds=id==='deepseek1214';
   const sources=ds?'其中 50 条来自 V4.1 Flash 1214，另 5 条标注「官方 API」的来自 deepseek-flash。':'';
   const other=ds?'Kimi':'DeepSeek';
@@ -260,10 +268,10 @@ async function showDetails(r){
  };
  if(isRecorded(active)){
   const cols=el('div');cols.className='comparison';
-  const card=harborDetails(r,r.model+' · 原版');
+  const card=harborDetails(r,active===dsOfficial?r.model+(r.retained?' · 首批沿用':' · 复跑'):r.model+' · 原版');
   if(r.idle)card.prepend(el('p','全程没有运动指令。录像仅有初始帧，可逐步查看工具调用和观察图像。'));
   cols.append(card);
-  if(r.peer)cols.append(harborDetails(r.peer,r.peer.model+' · 同一实例'));
+  if(r.peer&&!r.retained)cols.append(harborDetails(r.peer,r.peer.model+' · 同一实例'));
   target.append(cols);
  }else if(isCalibrated(active)){
   target.append(harborDetails(r,calibrated[active]+' · 本组'));
@@ -394,7 +402,7 @@ async function select(){
  const file=latest?'latest/'+id:compare?hash:baseFile;
  catalog.innerHTML=indexHTML('./',hash);
  try{
- const peerId=isRecorded(id)?(id==='kimi32'?'deepseek1214':'kimi32'):id==='astra6-cal'?'astra62-cal':'astra6-cal';
+ const peerId=isRecorded(id)?(id==='deepseek1214'?'kimi32':'deepseek1214'):id==='astra6-cal'?'astra62-cal':'astra6-cal';
  const [data,peer]=await Promise.all([json(file),(isRecorded(id)||isCalibrated(id))?json((latest?'latest/':'')+peerId):null]);
  if(generation!==n)return;
  if(peer){
@@ -429,6 +437,16 @@ async function select(){
  for(const a of $('harbor-runs').querySelectorAll('a')){
   if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
+ const pending=$('ds-pending');
+ pending.hidden=id!==dsOfficial||!data.pending?.length;
+ pending.open=false;
+ if(!pending.hidden){
+   pending.querySelector('summary').textContent='查看 '+data.pending.length+' 道未出分任务';
+   pending.querySelector('ul').replaceChildren(...Object.entries(levels).map(([level,label])=>{
+     const li=el('li'),tasks=data.pending.filter(k=>k.endsWith('-'+level));
+     li.append(el('b',label),tasks.map(k=>k.split('-')[0].toUpperCase()).join('、'));return li;
+   }));
+ }
  $('original-runs').hidden=!isRecorded(id);$('ending-filter').hidden=!isRecorded(id);
  for(const a of $('original-runs').querySelectorAll('a')){
    if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
@@ -436,7 +454,7 @@ async function select(){
  $('score-filter').hidden=!(isRecorded(id)||id==='retests'||compare||isCalibrated(id)||id===depth6||id==='astra63'||byMode(id)||id==='validation'||id==='qwen38'); $('cal-link').hidden=id===depth||(study!=='astra63'&&study!=='legacy'); $('pilot-link').hidden=study!=='strict';
  for(const x of ['q','group','level','outcome','ending'])$(x).value='';
  $('download').textContent=byMode(id)||id===depth||id===depth6||id==='validation'?'下载该批次全部数据':'下载实验数据';
- $('title').textContent=display.title;$('note').textContent=display.note;$('metrics').replaceChildren(...display.metrics.map(([a,b])=>metric(a,b)));$('download').href='./data/'+file+'.json'+(latest||id==='retests'||id==='validation'||Object.hasOwn(legacyModes,id)?'?v=original-20261223-1':'');
+ $('title').textContent=display.title;$('note').textContent=display.note;$('metrics').replaceChildren(...display.metrics.map(([a,b])=>metric(a,b)));$('download').href='./data/'+file+'.json'+(isRecorded(id)||latest||id==='retests'||id==='validation'||Object.hasOwn(legacyModes,id)?'?v=ds-official-20261225-1':'');
  if(isRecorded(id)||latest||id==='validation'||id==='astra63'||id===nocal||((id===depth||id===depth6||isCalibrated(id))&&data.summary.total===90))showHarborScores(data.summary);else showPairedScores(id==='paired'&&data.summary.by_mode?data.summary:null);
  $('body').closest('table').classList.toggle('harbor-records',study==='astra63'&&id!==depth);
  $('body').closest('table').classList.toggle('alternate',compare&&id!==depth);

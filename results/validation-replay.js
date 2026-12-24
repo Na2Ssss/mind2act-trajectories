@@ -18,9 +18,9 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=original-20261223-1', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=ds-official-20261225-1', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
-  const harbor=/^(kimi32\/|deepseek1214\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
+  const harbor=/^(kimi32\/|deepseek1214\/|deepseek-official\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
   const entry=index[key];
   const add=(other,label)=>{
@@ -34,9 +34,12 @@ export async function loadValidationRun(key, taskList) {
   if(entry.retestKey)add(entry.retestKey,'放宽限制复测');
   if (harbor) {
     const slug=key.split('/').pop();
-    if (/^(kimi32|deepseek1214)\//.test(key)) {
+    if (/^(kimi32|deepseek1214|deepseek-official)\//.test(key)) {
       add('kimi32/'+slug,'Kimi · 原版');
-      add('deepseek1214/'+slug,'DeepSeek · 原版');
+      const official='deepseek-official/'+slug;
+      const first='deepseek1214/'+slug;
+      if(!index[official]?.retained || key!==first) add(official,'DeepSeek · 官方 API');
+      if(!index[official]?.retained) add(first,'DeepSeek · 首批');
       add('a63/'+slug,'6.3 · RGB 加标定');
     } else if (!key.includes('/alt19/')) {
       add('a6/nocal/'+slug,'6 · 纯 RGB');
@@ -45,7 +48,7 @@ export async function loadValidationRun(key, taskList) {
       add('a6/cal/'+slug,'6 · RGB 加标定');
       add('a62/cal/'+slug,'6.2 · RGB 加标定');
     }
-    if (!/^(kimi32|deepseek1214)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
+    if (!/^(kimi32|deepseek1214|deepseek-official)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
     if (key.startsWith('a6/') || key.startsWith('a63/rgbd/') || key.startsWith('a62/rgbd/')) add('a6/rgbd/'+slug,'6 · RGB-D');
     if (key.startsWith('a6/rgbd/') || key.startsWith('a62/rgbd/')) add('a63/rgbd/'+slug,'6.3 · RGB-D');
     add('a63/'+slug,'6.3 · RGB 加标定');
