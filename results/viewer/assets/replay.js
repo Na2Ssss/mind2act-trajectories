@@ -195,6 +195,8 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
       else if (Number.isInteger(b) && batches[b]) selectBatch(b);
     }
   }
+  const backupURLs = [];
+  const backupController = new AbortController();
   videos.forEach((v, index) => {
     let retries = 0;
     const remote = v.src.startsWith('https://raw.githubusercontent.com/');
@@ -204,7 +206,7 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
       if (position) setVideoTime(v,position);
       if (playing) {v.playbackRate=Number(speed.value);v.play().catch(()=>{});}
     });
-    v.addEventListener('error', () => {
+    v.addEventListener('error', async () => {
       if(disposed)return;
       // Stagger retries across cameras. A retry must not reload a closed replay.
       if (remote && retries < 2) {
@@ -213,6 +215,27 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
           if (!disposed && v.isConnected && v.error) v.load();
         }, wait);
         return;
+      }
+      // Read the same immutable MP4 through GitHub Contents if the media CDN is down.
+      const match = v.src.match(/^https:\/\/raw\.githubusercontent\.com\/Na2Ssss\/mind2act-trajectories\/([a-f0-9]{40})\/(results\/motion\/camera\/[\w/-]+\.mp4)$/);
+      if (match && retries === 2) {
+        retries++;
+        try {
+          const response = await fetch(
+            'https://api.github.com/repos/Na2Ssss/mind2act-trajectories/contents/'+match[2]+'?ref='+match[1],
+            {headers:{Accept:'application/vnd.github.raw+json'}, credentials:'omit',
+             signal:AbortSignal.any([backupController.signal, AbortSignal.timeout(20000)])}
+          );
+          if (response.ok) {
+            const bytes = await response.arrayBuffer();
+            if (disposed || !v.isConnected) return;
+            const url = URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+            backupURLs.push(url);
+            v.src = url;
+            return;
+          }
+        } catch { /* Fall through to the existing per-camera error message. */ }
+        if (disposed || !v.isConnected) return;
       }
       v.parentElement.classList.add('camera-error');
       caption.textContent = available().length ? '部分相机录像无法载入。' : '录像暂时无法载入。';
@@ -252,6 +275,11 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
   ready();
   return (dispose = false) => {
     stop();
-    if (dispose) {disposed = true; videos.forEach(v=>{v.removeAttribute('src');v.load();});}
+    if (dispose) {
+      disposed = true;
+      backupController.abort();
+      videos.forEach(v=>{v.removeAttribute('src');v.load();});
+      backupURLs.forEach(url=>URL.revokeObjectURL(url));
+    }
   };
 };
