@@ -18,9 +18,9 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=harness-20261225-2', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=harness-20261226-1', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
-  const harbor=/^(kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
+  const harbor=/^(kimi-hexashell\/|kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
   const entry=index[key];
   const add=(other,label)=>{
@@ -34,10 +34,11 @@ export async function loadValidationRun(key, taskList) {
   if(entry.retestKey)add(entry.retestKey,'放宽限制复测');
   if (harbor) {
     const slug=key.split('/').pop();
-    if (/^(kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key)) {
+    if (/^(kimi-hexashell|kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key)) {
       add('deepseek-dsh/'+slug,'DeepSeek · dsh');
       add('deepseek-hexashell/'+slug,'DeepSeek · HexaShell');
-      add('kimi32/'+slug,'Kimi · 原版');
+      add('kimi-hexashell/'+slug,'Kimi · HexaShell');
+      add('kimi32/'+slug,'Kimi · Codex');
       const official='deepseek-official/'+slug;
       const first='deepseek1214/'+slug;
       if(!index[official]?.retained || key!==first) add(official,'DeepSeek · Codex');
@@ -50,7 +51,7 @@ export async function loadValidationRun(key, taskList) {
       add('a6/cal/'+slug,'6 · RGB 加标定');
       add('a62/cal/'+slug,'6.2 · RGB 加标定');
     }
-    if (!/^(kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
+    if (!/^(kimi-hexashell|kimi32|deepseek1214|deepseek-official|deepseek-dsh|deepseek-hexashell)\//.test(key) && !key.includes('/alt19/')) add('a62/rgbd/'+slug,'6.2 · RGB-D');
     if (key.startsWith('a6/') || key.startsWith('a63/rgbd/') || key.startsWith('a62/rgbd/')) add('a6/rgbd/'+slug,'6 · RGB-D');
     if (key.startsWith('a6/rgbd/') || key.startsWith('a62/rgbd/')) add('a63/rgbd/'+slug,'6.3 · RGB-D');
     add('a63/'+slug,'6.3 · RGB 加标定');

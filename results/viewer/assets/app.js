@@ -291,7 +291,7 @@
     const ticket = ++serial;
     let params = new URLSearchParams(location.hash.slice(1));
     const requested = params.get('run');
-    if (!/^validation-log\/(kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(requested) && !requested?.startsWith('validation-log/strict/rgb-wrist-')) {
+    if (!/^validation-log\/(kimi-hexashell\/|kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(requested) && !requested?.startsWith('validation-log/strict/rgb-wrist-')) {
       if (!requested) location.replace('../#astra63');
       else if (requested.startsWith('validation-log/')) location.replace('https://mind2act-protocol-trajectories-20261117.na2ss.chatgpt.site/' + location.hash);
       else location.replace('../../' + location.hash);
@@ -334,7 +334,7 @@
     try {
       let trial;
       if (validationKey) {
-        const {loadValidationRun} = await import('../../validation-replay.js?release=harness-20261225-2');
+        const {loadValidationRun} = await import('../../validation-replay.js?release=harness-20261226-1');
         trial = await loadValidationRun(validationKey,taskList);
       } else if (id.startsWith('task-') || archivedRetry) {
         const revision = record?.entry.revision;
