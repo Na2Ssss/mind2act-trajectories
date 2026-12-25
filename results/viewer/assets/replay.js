@@ -195,7 +195,9 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
       else if (Number.isInteger(b) && batches[b]) selectBatch(b);
     }
   }
-  videos.forEach(v => {
+  videos.forEach((v, index) => {
+    let retries = 0;
+    const remote = v.src.startsWith('https://raw.githubusercontent.com/');
     v.addEventListener('loadedmetadata', () => {
       ready();
       if(disposed)return;
@@ -204,6 +206,14 @@ window.mountSimulationReplay = function mountSimulationReplay(section, run) {
     });
     v.addEventListener('error', () => {
       if(disposed)return;
+      // Stagger retries across cameras. A retry must not reload a closed replay.
+      if (remote && retries < 2) {
+        const wait = [1500, 4900][retries++] + 400 * index;
+        setTimeout(() => {
+          if (!disposed && v.isConnected && v.error) v.load();
+        }, wait);
+        return;
+      }
       v.parentElement.classList.add('camera-error');
       caption.textContent = available().length ? '部分相机录像无法载入。' : '录像暂时无法载入。';
       ready();

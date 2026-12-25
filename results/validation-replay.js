@@ -1,6 +1,11 @@
 // Map the recorded validation session into the archive's shared run format.
 async function read(url, compressed = false, signal) {
-  const response = await fetch(url, {signal});
+  let response = await fetch(url, {signal});
+  // The GitHub media CDN occasionally returns a transient upstream error.
+  if (signal && !signal.aborted && [502,503,504].includes(response.status)) {
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    response = await fetch(url, {signal, cache:'reload'});
+  }
   if (!response.ok) throw new Error('无法读取轨迹文件');
   if (!compressed) return response.json();
   // A static host can send .gz as either raw bytes or Content-Encoding: gzip.
