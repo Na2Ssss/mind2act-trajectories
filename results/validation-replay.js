@@ -23,7 +23,7 @@ function frameURL(encoded) {
 }
 
 export async function loadValidationRun(key, taskList) {
-  const index = await read(new URL('./data/replays.json?v=harness-20261226-1', import.meta.url));
+  const index = await read(new URL('./data/replays.json?v=harness-20261226b', import.meta.url));
   if (!Object.hasOwn(index,key)) throw new Error('未知轨迹');
   const harbor=/^(kimi-hexashell\/|kimi32\/|deepseek1214\/|deepseek-official\/|deepseek-dsh\/|deepseek-hexashell\/|a63\/|a62?\/cal\/|a62?\/rgbd\/|a62?\/nocal\/)/.test(key);
   const related=[];
